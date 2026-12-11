@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>精读</title>
+<style>
+:root{color-scheme:light}
+body{margin:0;background:#f6f4ef;color:#23201b;font:16px/1.75 -apple-system,"PingFang SC","Songti SC",serif}
+header{position:sticky;top:0;background:#efeade;border-bottom:1px solid #d9d2c2;padding:10px 18px;font-size:13px;display:flex;gap:14px;align-items:center}
+header a{color:#7a5320;text-decoration:none}
+header .p{color:#6b6254;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{max-width:820px;margin:0 auto;padding:28px 22px 80px}
+h1{font-size:24px;line-height:1.45;margin:0 0 18px}
+h2{font-size:19px;margin:30px 0 10px;padding-top:12px;border-top:1px solid #e2dbcb}
+h3{font-size:17px;margin:22px 0 8px}
+p{margin:0 0 14px}
+ul,ol{margin:0 0 14px;padding-left:22px}
+li{margin:5px 0}
+strong{font-weight:600}
+code{background:#ebe5d6;padding:1px 5px;border-radius:4px;font-size:14px}
+hr{border:0;border-top:1px solid #e2dbcb;margin:24px 0}
+</style>
+</head>
+<body>
+<header><a href="./index.html">← 返回索引</a><span class="p" id="p"></span></header>
+<main id="m">载入中…</main>
+<script>
+const q = new URLSearchParams(location.search).get('f') || '';
+const p = document.getElementById('p'), m = document.getElementById('m');
+p.textContent = decodeURIComponent(q);
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function inline(s){
+  return s.replace(/`([^`]+)`/g,(a,b)=>'<code>'+esc(b)+'</code>')
+          .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+          .replace(/(^|[^*])\*([^*]+)\*/g,'$1<em>$2</em>');
+}
+function render(md){
+  const out=[]; let list=null;
+  const closeList=()=>{ if(list){ out.push(list==='ul'?'</ul>':'</ol>'); list=null; } };
+  for(const raw of md.split(/\r?\n/)){
+    const line=raw.trimEnd();
+    if(!line.trim()){ closeList(); continue; }
+    let m2;
+    if(m2=line.match(/^(#{1,6})\s+(.*)$/)){ closeList(); out.push(`<h${m2[1].length}>${inline(esc(m2[2]))}</h${m2[1].length}>`); continue; }
+    if(/^---+$/.test(line.trim())){ closeList(); out.push('<hr>'); continue; }
+    if(m2=line.match(/^\s*[-*]\s+(.*)$/)){ if(list!=='ul'){closeList(); out.push('<ul>'); list='ul';} out.push('<li>'+inline(esc(m2[1]))+'</li>'); continue; }
+    if(m2=line.match(/^\s*\d+[.)]\s+(.*)$/)){ if(list!=='ol'){closeList(); out.push('<ol>'); list='ol';} out.push('<li>'+inline(esc(m2[1]))+'</li>'); continue; }
+    closeList(); out.push('<p>'+inline(esc(line))+'</p>');
+  }
+  closeList(); return out.join('\n');
+}
+fetch(q).then(r=>{ if(!r.ok) throw new Error(r.status); return r.text(); })
+ .then(t=>{ m.innerHTML = render(t); document.title = (t.match(/^#\s+(.+)$/m)||[,'精读'])[1]; })
+ .catch(e=>{ m.innerHTML = '<p>无法载入：'+esc(q)+'（'+e.message+'）</p><p><a href="'+q+'">直接打开原文件</a></p>'; });
+</script>
+</body>
+</html>
