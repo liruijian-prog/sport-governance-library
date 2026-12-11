@@ -23,5 +23,5 @@
 ```bash
 rsync -a --exclude '00_文献与精读索引.html' "体育协会治理文献库/" "体育协会治理文献库_site/"
 cp "体育协会治理文献库/00_文献与精读索引.html" "体育协会治理文献库_site/index.html"
-cd 体育协会治理文献库_site && git add -A && git commit -m "更新" && git push
+cd 体育协会治理文献库_site && python3 relink_md.py index.html && git add -A && git commit -m "更新" && git push
 ```
