@@ -21,6 +21,11 @@ li{margin:5px 0}
 strong{font-weight:600}
 code{background:#ebe5d6;padding:1px 5px;border-radius:4px;font-size:14px}
 hr{border:0;border-top:1px solid #e2dbcb;margin:24px 0}
+table{border-collapse:collapse;width:100%;margin:0 0 18px;font-size:14px;line-height:1.6}
+th,td{border-bottom:1px solid #e2dbcb;padding:7px 9px;text-align:left;vertical-align:top}
+th{background:#efeade;font-weight:600;white-space:nowrap}
+td:first-child{white-space:nowrap;color:#7a5320}
+.wrap{overflow-x:auto}
 </style>
 </head>
 <body>
@@ -37,17 +42,29 @@ function inline(s){
           .replace(/(^|[^*])\*([^*]+)\*/g,'$1<em>$2</em>');
 }
 function render(md){
-  const out=[]; let list=null;
+  const lines = md.split(/\r?\n/);
+  const out=[]; let list=null, i=0;
   const closeList=()=>{ if(list){ out.push(list==='ul'?'</ul>':'</ol>'); list=null; } };
-  for(const raw of md.split(/\r?\n/)){
-    const line=raw.trimEnd();
-    if(!line.trim()){ closeList(); continue; }
+  const cells = row => row.replace(/^\|/,'').replace(/\|\s*$/,'').split('|').map(x=>x.trim());
+  while(i<lines.length){
+    const line=lines[i].trimEnd();
+    if(!line.trim()){ closeList(); i++; continue; }
     let m2;
-    if(m2=line.match(/^(#{1,6})\s+(.*)$/)){ closeList(); out.push(`<h${m2[1].length}>${inline(esc(m2[2]))}</h${m2[1].length}>`); continue; }
-    if(/^---+$/.test(line.trim())){ closeList(); out.push('<hr>'); continue; }
-    if(m2=line.match(/^\s*[-*]\s+(.*)$/)){ if(list!=='ul'){closeList(); out.push('<ul>'); list='ul';} out.push('<li>'+inline(esc(m2[1]))+'</li>'); continue; }
-    if(m2=line.match(/^\s*\d+[.)]\s+(.*)$/)){ if(list!=='ol'){closeList(); out.push('<ol>'); list='ol';} out.push('<li>'+inline(esc(m2[1]))+'</li>'); continue; }
-    closeList(); out.push('<p>'+inline(esc(line))+'</p>');
+    // 表格
+    if(line.startsWith('|') && i+1<lines.length && /^\|[\s:\-|]+\|?\s*$/.test(lines[i+1].trim())){
+      closeList();
+      const head=cells(line); i+=2;
+      const body=[];
+      while(i<lines.length && lines[i].trim().startsWith('|')){ body.push(cells(lines[i].trim())); i++; }
+      out.push('<div class="wrap"><table><thead><tr>'+head.map(h=>'<th>'+inline(esc(h))+'</th>').join('')+'</tr></thead><tbody>'
+        +body.map(r=>'<tr>'+r.map(c=>'<td>'+inline(esc(c))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>');
+      continue;
+    }
+    if(m2=line.match(/^(#{1,6})\s+(.*)$/)){ closeList(); out.push(`<h${m2[1].length}>${inline(esc(m2[2]))}</h${m2[1].length}>`); i++; continue; }
+    if(/^(-{3,}|\*{3,}|_{3,})$/.test(line.trim())){ closeList(); out.push('<hr>'); i++; continue; }
+    if(m2=line.match(/^\s*[-*]\s+(.*)$/)){ if(list!=='ul'){closeList(); out.push('<ul>'); list='ul';} out.push('<li>'+inline(esc(m2[1]))+'</li>'); i++; continue; }
+    if(m2=line.match(/^\s*\d+[.)]\s+(.*)$/)){ if(list!=='ol'){closeList(); out.push('<ol>'); list='ol';} out.push('<li>'+inline(esc(m2[1]))+'</li>'); i++; continue; }
+    closeList(); out.push('<p>'+inline(esc(line))+'</p>'); i++;
   }
   closeList(); return out.join('\n');
 }
