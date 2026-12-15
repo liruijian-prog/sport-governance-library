@@ -3,6 +3,6 @@
 import re, sys
 p = sys.argv[1] if len(sys.argv) > 1 else 'index.html'
 s = open(p, encoding='utf-8').read()
-new, n = re.subn(r'href="([^"]+\.md)"', lambda m: 'href="view.html?f=%s"' % m.group(1), s)
+new, n = re.subn(r'href="(?!view\.html\?f=)([^"]+\.md)"', lambda m: 'href="view.html?f=%s"' % m.group(1), s)
 open(p, 'w', encoding='utf-8').write(new)
 print('改写 %d 条' % n)
