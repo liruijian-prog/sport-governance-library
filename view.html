@@ -31,6 +31,7 @@ td:first-child{white-space:nowrap;color:#7a5320}
 <body>
 <header><a href="./index.html">← 返回索引</a><span class="p" id="p"></span></header>
 <main id="m">载入中…</main>
+<script src="gate.js"></script>
 <script>
 const q = new URLSearchParams(location.search).get('f') || '';
 const p = document.getElementById('p'), m = document.getElementById('m');
@@ -68,9 +69,11 @@ function render(md){
   }
   closeList(); return out.join('\n');
 }
-fetch(q).then(r=>{ if(!r.ok) throw new Error(r.status); return r.text(); })
- .then(t=>{ m.innerHTML = render(t); document.title = (t.match(/^#\s+(.+)$/m)||[,'精读'])[1]; })
- .catch(e=>{ m.innerHTML = '<p>无法载入：'+esc(q)+'（'+e.message+'）</p><p><a href="'+q+'">直接打开原文件</a></p>'; });
+Gate.requireGate(function(){
+  fetch(q).then(r=>{ if(!r.ok) throw new Error(r.status); return r.text(); })
+   .then(t=>{ m.innerHTML = render(t); document.title = (t.match(/^#\s+(.+)$/m)||[,'精读'])[1]; })
+   .catch(e=>{ m.innerHTML = '<p>无法载入：'+esc(q)+'（'+e.message+'）</p><p><a href="'+q+'">直接打开原文件</a></p>'; });
+});
 </script>
 </body>
 </html>
